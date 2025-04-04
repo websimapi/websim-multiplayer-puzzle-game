@@ -1,5 +1,5 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
+const { useState, useEffect, useRef, useMemo } = React;
+const { createRoot } = ReactDOM;
 
 // Constants for puzzle configuration
 const DIFFICULTY_LEVELS = {
@@ -13,30 +13,23 @@ const PUZZLE_HEIGHT = 400;
 
 // Main App Component
 function App() {
-  const room = React.useRef(new WebsimSocket()).current;
-  const [initialized, setInitialized] = React.useState(false);
-  const [prompt, setPrompt] = React.useState('');
-  const [loading, setLoading] = React.useState(false);
-  const [puzzleActive, setPuzzleActive] = React.useState(false);
-  const [completedPuzzles, setCompletedPuzzles] = React.useState([]);
-  const [gameState, setGameState] = React.useState(null);
-  const [playerScores, setPlayerScores] = React.useState({});
-  const [currentUser, setCurrentUser] = React.useState(null);
-  const [canGenerate, setCanGenerate] = React.useState(false);
+  const room = useRef(new WebsimSocket()).current;
+  const [initialized, setInitialized] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [puzzleActive, setPuzzleActive] = useState(false);
+  const [completedPuzzles, setCompletedPuzzles] = useState([]);
+  const [gameState, setGameState] = useState(null);
+  const [playerScores, setPlayerScores] = useState({});
+  const [currentUser, setCurrentUser] = useState(null);
+  const [canGenerate, setCanGenerate] = useState(false);
 
   // Use React's useSyncExternalStore to get real-time updates
-  const completedPuzzleRecords = React.useSyncExternalStore(
-    room.collection('completed_puzzle').subscribe,
-    room.collection('completed_puzzle').getList
-  );
-
-  const contributorRecords = React.useSyncExternalStore(
-    room.collection('puzzle_contributor').subscribe,
-    room.collection('puzzle_contributor').getList
-  );
+  const completedPuzzleRecords = useMemo(() => room.collection('completed_puzzle').getList(), [room]);
+  const contributorRecords = useMemo(() => room.collection('puzzle_contributor').getList(), [room]);
 
   // Initialize the room and subscribe to state changes
-  React.useEffect(() => {
+  useEffect(() => {
     const init = async () => {
       await room.initialize();
 
@@ -350,8 +343,8 @@ function App() {
 
 // Puzzle board component 
 function PuzzleBoard({ puzzle, onPiecePlacement }) {
-  const dragRef = React.useRef(null);
-  const [draggingPiece, setDraggingPiece] = React.useState(null);
+  const dragRef = useRef(null);
+  const [draggingPiece, setDraggingPiece] = useState(null);
   
   // Handle mouse down on a piece
   const handleMouseDown = (e, piece) => {
@@ -443,9 +436,9 @@ function PuzzleBoard({ puzzle, onPiecePlacement }) {
 
 // Timer component
 function PuzzleTimer({ startTime, isActive }) {
-  const [elapsed, setElapsed] = React.useState(0);
+  const [elapsed, setElapsed] = useState(0);
   
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isActive) return;
     
     const start = new Date(startTime).getTime();
@@ -496,12 +489,12 @@ function PlayersDisplay({ peers, scores }) {
 
 // Leaderboard component
 function Leaderboard({ completedPuzzles, contributors }) {
-  const sortedPuzzles = React.useMemo(() => {
+  const sortedPuzzles = useMemo(() => {
     return [...completedPuzzles].sort((a, b) => a.completionTimeMs - b.completionTimeMs);
   }, [completedPuzzles]);
   
   // Group contributors by puzzle
-  const puzzleContributors = React.useMemo(() => {
+  const puzzleContributors = useMemo(() => {
     const result = {};
     contributors.forEach(contribution => {
       if (!result[contribution.puzzleId]) {
@@ -586,5 +579,5 @@ function formatTimeFromMs(ms) {
 }
 
 // Render the app
-const root = ReactDOM.createRoot(document.getElementById('root'));
+const root = createRoot(document.getElementById('root'));
 root.render(<App />);
