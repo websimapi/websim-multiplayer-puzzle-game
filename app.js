@@ -76,11 +76,17 @@ function App() {
     
     setLoading(true);
     try {
-      // Generate image using the LLM
+      // Generate image using the LLM with better error handling
       const result = await websim.imageGen({
         prompt: prompt,
-        aspect_ratio: "3:2"
+        aspect_ratio: "3:2",
+        width: 1200,  // Specify explicit dimensions
+        height: 800
       });
+      
+      if (!result || !result.url) {
+        throw new Error("Failed to generate image - no URL returned");
+      }
       
       // Create puzzle pieces from the image
       const difficultyLevel = DIFFICULTY_LEVELS.MEDIUM;
@@ -111,7 +117,8 @@ function App() {
       setCanGenerate(false);
     } catch (error) {
       console.error("Failed to generate puzzle:", error);
-      alert("Failed to generate puzzle. Please try again.");
+      alert("Failed to generate puzzle. Please try again with a different description.");
+      setCanGenerate(true);
     } finally {
       setLoading(false);
       setPrompt('');
